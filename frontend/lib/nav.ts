@@ -8,6 +8,7 @@ import {
   CalendarDays,
   Wallet,
   Settings,
+  UserRound,
 } from "lucide-react";
 import type { Role } from "@/lib/roles";
 
@@ -51,7 +52,13 @@ export const NAV_SECTIONS: NavSection[] = [
         label: "Tableau de bord",
         href: "/dashboard",
         icon: LayoutDashboard,
-        roles: "all",
+        roles: ["admin", "staff", "direction"],
+      },
+      {
+        label: "Mon espace",
+        href: "/me",
+        icon: UserRound,
+        roles: ["teacher", "student"],
       },
     ],
   },

@@ -119,7 +119,12 @@ export default function LanguagesPage() {
   const results = data?.results ?? [];
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <div className="relative mx-auto max-w-6xl overflow-hidden rounded-[2rem] border border-border/60 bg-background/90 p-4 shadow-sm backdrop-blur md:p-6 lg:p-8">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(circle_at_top_left,hsl(var(--primary)/0.12),transparent_34%),radial-gradient(circle_at_top_right,hsl(var(--accent)/0.10),transparent_28%),linear-gradient(180deg,hsl(var(--muted)/0.35),transparent_30%)]"
+      />
+
       <PageHeader
         title="Langues"
         description="Référentiel des langues proposées par l'institut."
@@ -127,8 +132,8 @@ export default function LanguagesPage() {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* Liste */}
-        <Card className="overflow-hidden lg:col-span-2">
-          <div className="border-b border-border bg-muted/30 p-4">
+        <Card className="overflow-hidden border-border/70 bg-card/90 shadow-sm backdrop-blur lg:col-span-2">
+          <div className="border-b border-border/70 bg-muted/40 p-4">
             <label htmlFor="lang-search" className="sr-only">
               Rechercher une langue
             </label>
@@ -143,7 +148,7 @@ export default function LanguagesPage() {
                 placeholder="Rechercher une langue…"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="pl-9"
+                className="pl-9 bg-background/95"
               />
             </div>
           </div>
@@ -165,7 +170,7 @@ export default function LanguagesPage() {
             <>
               <Table>
                 <TableHeader>
-                  <TableRow className="bg-muted/40 hover:bg-muted/40">
+                  <TableRow className="bg-muted/35 hover:bg-muted/35">
                     <TableHead>Langue</TableHead>
                     <TableHead>Code</TableHead>
                     <TableHead>Statut</TableHead>
@@ -173,13 +178,10 @@ export default function LanguagesPage() {
                 </TableHeader>
                 <TableBody>
                   {results.map((l) => (
-                    <TableRow
-                      key={l.id}
-                      className="transition-colors hover:bg-muted/40"
-                    >
+                    <TableRow key={l.id} className="transition-colors hover:bg-muted/35">
                       <TableCell className="font-medium">{l.name}</TableCell>
                       <TableCell>
-                        <span className="inline-flex items-center rounded-md border border-border bg-muted px-2 py-0.5 font-mono text-xs uppercase tracking-wide text-muted-foreground">
+                        <span className="inline-flex items-center rounded-md border border-border bg-background px-2 py-0.5 font-mono text-xs uppercase tracking-wide text-muted-foreground shadow-sm">
                           {l.code}
                         </span>
                       </TableCell>
@@ -204,12 +206,12 @@ export default function LanguagesPage() {
         </Card>
 
         {/* Création */}
-        <Card className="self-start">
+        <Card className="self-start border-border/70 bg-card/90 shadow-sm backdrop-blur">
           <CardHeader>
             <div className="flex items-center gap-3">
               <span
                 aria-hidden="true"
-                className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"
+                className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/10"
               >
                 <LanguagesIcon className="size-4" />
               </span>
@@ -224,7 +226,7 @@ export default function LanguagesPage() {
               {formErrors._form && (
                 <p
                   role="alert"
-                  className="rounded-md bg-danger/10 px-3 py-2 text-sm text-danger"
+                  className="rounded-md border border-danger/20 bg-danger/10 px-3 py-2 text-sm text-danger"
                 >
                   {formErrors._form}
                 </p>

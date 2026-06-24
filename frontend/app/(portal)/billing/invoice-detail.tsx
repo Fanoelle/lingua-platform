@@ -1,7 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Banknote, Loader2, Trash2 } from "lucide-react";
+import {
+  Banknote,
+  BellRing,
+  FileText,
+  Loader2,
+  Receipt,
+  Trash2,
+} from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -16,7 +23,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { CardSkeleton, ErrorState } from "@/components/resource/states";
-import { ApiError } from "@/lib/api";
+import { ApiError, downloadFile } from "@/lib/api";
 import { formatDate, formatMoney } from "@/lib/format";
 import {
   INVOICE_STATUS_META,
@@ -52,6 +59,31 @@ export function InvoiceDetail({
   const [amount, setAmount] = useState("");
   const [method, setMethod] = useState<PaymentMethod>("card");
   const [paying, setPaying] = useState(false);
+  const [downloading, setDownloading] = useState<
+    "pdf" | "receipt" | "reminder" | null
+  >(null);
+
+  const DOC_PATHS = {
+    pdf: { seg: "pdf", prefix: "facture" },
+    receipt: { seg: "receipt", prefix: "recu" },
+    reminder: { seg: "reminder", prefix: "relance" },
+  } as const;
+
+  async function downloadDoc(kind: "pdf" | "receipt" | "reminder") {
+    if (!invoice) return;
+    setDownloading(kind);
+    try {
+      const { seg, prefix } = DOC_PATHS[kind];
+      await downloadFile(
+        `/invoices/${invoice.id}/${seg}/`,
+        `${prefix}-${invoice.number}.pdf`,
+      );
+    } catch {
+      setError("Le téléchargement du document a échoué.");
+    } finally {
+      setDownloading(null);
+    }
+  }
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -157,6 +189,53 @@ export function InvoiceDetail({
                 {formatDate(invoice.due_date)}
               </span>
             </span>
+          </div>
+
+          {/* Documents téléchargeables (§ 3.8) */}
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => downloadDoc("pdf")}
+              disabled={downloading !== null}
+            >
+              {downloading === "pdf" ? (
+                <Loader2 className="animate-spin" aria-hidden="true" />
+              ) : (
+                <FileText aria-hidden="true" />
+              )}
+              Facture PDF
+            </Button>
+            {invoice.payments.length > 0 && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => downloadDoc("receipt")}
+                disabled={downloading !== null}
+              >
+                {downloading === "receipt" ? (
+                  <Loader2 className="animate-spin" aria-hidden="true" />
+                ) : (
+                  <Receipt aria-hidden="true" />
+                )}
+                Reçu
+              </Button>
+            )}
+            {canManage && invoice.is_overdue && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => downloadDoc("reminder")}
+                disabled={downloading !== null}
+              >
+                {downloading === "reminder" ? (
+                  <Loader2 className="animate-spin" aria-hidden="true" />
+                ) : (
+                  <BellRing className="text-warning" aria-hidden="true" />
+                )}
+                Relance
+              </Button>
+            )}
           </div>
 
           {/* Lignes */}

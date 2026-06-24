@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Clock } from "lucide-react";
+import { Clock, Download } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
@@ -14,7 +15,12 @@ import {
 } from "@/components/ui/table";
 import { EmptyState, ErrorState, TableSkeleton } from "@/components/resource/states";
 import { formatMoney, formatNumber } from "@/lib/format";
-import { statsApi, type TeacherHoursRow } from "@/lib/resources";
+import {
+  statsApi,
+  teacherHoursCsvPath,
+  type TeacherHoursRow,
+} from "@/lib/resources";
+import { downloadFile } from "@/lib/api";
 
 /** Premier et dernier jour du mois courant (bornes par défaut du relevé). */
 function monthBounds(): { from: string; to: string } {
@@ -77,10 +83,22 @@ export function TeacherHoursPanel({ currency }: { currency: string }) {
             onChange={(e) => setTo(e.target.value)}
           />
         </div>
-        <p className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
-          <Clock className="size-3.5" aria-hidden="true" />
-          Séances non annulées de la période
-        </p>
+        <div className="ml-auto flex items-center gap-3">
+          <p className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
+            <Clock className="size-3.5" aria-hidden="true" />
+            Séances non annulées de la période
+          </p>
+          <Button
+            variant="outline"
+            disabled={rows.length === 0}
+            onClick={() =>
+              downloadFile(teacherHoursCsvPath(from, to), "releve-heures.csv")
+            }
+          >
+            <Download aria-hidden="true" />
+            Exporter CSV
+          </Button>
+        </div>
       </div>
 
       {loading ? (

@@ -22,3 +22,7 @@ npm-debug.log*
 # Éditeurs
 .vscode/
 .idea/
+.claude/
+
+# Fichier de lock parasite à la racine (le vrai vit dans frontend/)
+/package-lock.json

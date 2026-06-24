@@ -3,89 +3,90 @@
 @tailwind utilities;
 
 /*
-  Design tokens Campus.
-  Les valeurs hex du cahier des charges sont exprimées en HSL pour Tailwind.
-  - off-white #F8FAFC, encre #1E293B, secondaire #64748B
-  - primaire #2563EB, succès #16A34A, accent teal #14B8A6,
-    alerte ambre #F59E0B, critique rouge #DC2626
-  - mode sombre : fonds #0F172A / #1E293B
+  Design tokens Campus — palette « Gold sur fond sombre » (prestige).
+  Valeurs en HSL pour Tailwind.
+  - fond blanc cassé chaud #FAF8F2, encre anthracite #1C1A17, secondaire #6F6A60
+  - marque or #D4AF37, accent bronze #B8860B,
+    succès #16A34A, alerte ambre #F59E0B, critique rouge #DC2626
+  - l'or étant clair, le texte SUR l'or est en encre sombre (lisibilité)
+  - mode sombre : fonds anthracite, or éclatant
 */
 @layer base {
   :root {
-    --background: 210 40% 98%; /* #F8FAFC off-white */
-    --foreground: 217 33% 17%; /* #1E293B encre */
+    --background: 40 33% 97%; /* #FAF8F2 blanc cassé chaud */
+    --foreground: 36 12% 10%; /* #1C1A17 anthracite chaud */
 
     --card: 0 0% 100%;
-    --card-foreground: 217 33% 17%;
+    --card-foreground: 36 12% 10%;
 
-    --muted: 210 40% 96%;
-    --muted-foreground: 215 16% 47%; /* #64748B texte secondaire */
+    --muted: 40 25% 94%;
+    --muted-foreground: 40 8% 41%; /* #6F6A60 texte secondaire chaud */
 
-    --border: 214 32% 91%;
-    --input: 214 32% 91%;
-    --ring: 217 91% 60%;
+    --border: 40 20% 88%;
+    --input: 40 20% 88%;
+    --ring: 46 65% 52%;
 
-    --primary: 217 91% 60%; /* #2563EB */
-    --primary-foreground: 0 0% 100%;
+    --primary: 46 65% 52%; /* #D4AF37 or */
+    --primary-foreground: 36 25% 12%; /* encre sombre : lisible SUR l'or */
 
     --success: 142 71% 36%; /* #16A34A */
     --success-foreground: 0 0% 100%;
 
-    --accent: 173 80% 40%; /* #14B8A6 teal */
+    --accent: 43 89% 38%; /* #B8860B bronze profond */
     --accent-foreground: 0 0% 100%;
 
     --warning: 38 92% 50%; /* #F59E0B ambre */
-    --warning-foreground: 217 33% 17%;
+    --warning-foreground: 36 25% 12%;
 
     --danger: 0 72% 51%; /* #DC2626 rouge */
     --danger-foreground: 0 0% 100%;
 
-    /* Marque : dégradé indigo → bleu → teal, réutilisé sur le logo,
+     /* Marque : dégradé anthracite → or → bronze, réutilisé sur le logo,
        les en-têtes héros et les éléments actifs. */
-    --brand-from: 243 75% 59%; /* indigo #4f46e5 */
-    --brand-via: 217 91% 60%; /* bleu #2563EB */
-    --brand-to: 173 80% 40%; /* teal #14B8A6 */
+     --brand-from: 36 25% 14%; /* anthracite chaud */
+     --brand-via: 46 65% 52%; /* or #D4AF37 */
+     --brand-to: 43 89% 38%; /* bronze #B8860B */
 
-    /* Surface dédiée de la barre latérale (sombre, plus profonde). */
-    --sidebar: 222 47% 11%; /* #0F172A */
-    --sidebar-foreground: 210 40% 96%;
-    --sidebar-muted: 215 20% 65%;
+    /* Surface dédiée de la barre latérale (anthracite profond, rehaussé d'or). */
+    --sidebar: 36 18% 12%;
+    --sidebar-foreground: 44 30% 92%;
+    --sidebar-muted: 42 14% 64%;
 
     --radius: 0.85rem;
   }
 
   .dark {
-    --background: 222 47% 9%;
-    --foreground: 210 40% 98%;
+    --background: 36 16% 8%;
+    --foreground: 44 30% 96%;
 
-    --card: 217 33% 15%; /* proche #1E293B */
-    --card-foreground: 210 40% 98%;
+    --card: 36 14% 13%;
+    --card-foreground: 44 30% 96%;
 
-    --muted: 217 33% 20%;
-    --muted-foreground: 215 20% 65%;
+    --muted: 36 12% 18%;
+    --muted-foreground: 42 14% 66%;
 
-    --border: 217 33% 22%;
-    --input: 217 33% 22%;
-    --ring: 217 91% 60%;
+    --border: 36 12% 22%;
+    --input: 36 12% 22%;
+    --ring: 46 75% 58%;
 
-    --primary: 217 91% 62%;
-    --primary-foreground: 0 0% 100%;
+    --primary: 46 75% 58%; /* or éclatant en sombre */
+    --primary-foreground: 36 30% 10%; /* encre sombre sur l'or */
 
     --success: 142 69% 45%;
     --success-foreground: 0 0% 100%;
 
-    --accent: 173 80% 45%;
-    --accent-foreground: 222 47% 11%;
+    --accent: 43 80% 50%; /* bronze plus lumineux en sombre */
+    --accent-foreground: 36 30% 10%;
 
     --warning: 38 92% 55%;
-    --warning-foreground: 222 47% 11%;
+    --warning-foreground: 36 30% 10%;
 
     --danger: 0 72% 58%;
     --danger-foreground: 0 0% 100%;
 
-    --sidebar: 222 47% 7%;
-    --sidebar-foreground: 210 40% 96%;
-    --sidebar-muted: 215 20% 60%;
+    --sidebar: 36 20% 6%;
+    --sidebar-foreground: 44 30% 92%;
+    --sidebar-muted: 42 14% 60%;
   }
 }
 
@@ -146,10 +147,10 @@
   }
 
   /* Liste déroulante native stylée : on masque la flèche système et on
-     dessine un chevron sobre (slate #64748B, lisible en clair comme en sombre). */
+     dessine un chevron sobre (gris chaud #6F6A60, lisible clair/sombre). */
   .select-native {
     @apply appearance-none bg-no-repeat;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236f6a60' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     background-position: right 0.625rem center;
     background-size: 1.1rem 1.1rem;
   }

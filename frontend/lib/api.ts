@@ -181,3 +181,79 @@ export async function login(
 export function logout() {
   tokenStore.clear();
 }
+
+/**
+ * Profil de l'utilisateur connecté, tel qu'exposé par `/api/auth/me/`.
+ * Le rôle fait foi : il est défini côté serveur et ne peut pas être choisi
+ * librement par le client.
+ */
+export interface CurrentUser {
+  id: number;
+  username: string;
+  email: string;
+  first_name: string;
+  last_name: string;
+  /** Valeur brute du rôle backend (admin, staff, teacher, student, parent, direction). */
+  role: string;
+  /** Libellé français du rôle (ex. « Enseignant »). */
+  role_display: string;
+  phone: string;
+  /** Id de la fiche apprenant rattachée (null si le compte n'en a pas). */
+  student_id: number | null;
+  /** Id de la fiche enseignant rattachée (null si le compte n'en a pas). */
+  teacher_id: number | null;
+  is_active: boolean;
+  is_staff: boolean;
+  date_joined: string;
+}
+
+/** Récupère le profil de l'utilisateur authentifié (rôle réel, identité). */
+export function fetchMe(): Promise<CurrentUser> {
+  return api.get<CurrentUser>("/auth/me/");
+}
+
+/* ───────────────────────── Téléchargement binaire ──────────────────────── */
+
+/**
+ * Récupère un endpoint binaire (PDF…) avec le jeton JWT et déclenche le
+ * téléchargement / l'ouverture du fichier côté navigateur. Tente un
+ * rafraîchissement du jeton une fois sur 401, comme `request()`.
+ */
+export async function downloadFile(
+  path: string,
+  fallbackName = "document",
+): Promise<void> {
+  const fetchBlob = async (): Promise<Response> => {
+    const headers = new Headers();
+    const access = tokenStore.getAccess();
+    if (access) headers.set("Authorization", `Bearer ${access}`);
+    return fetch(`${API_URL}${path}`, { headers });
+  };
+
+  let res = await fetchBlob();
+  if (res.status === 401 && tokenStore.getRefresh()) {
+    if (await tryRefresh()) {
+      res = await fetchBlob();
+    } else {
+      tokenStore.clear();
+    }
+  }
+  if (!res.ok) {
+    throw new ApiError(res.status, `Téléchargement impossible (${res.status})`);
+  }
+
+  // Nom de fichier suggéré par le serveur, sinon repli.
+  const disposition = res.headers.get("Content-Disposition") ?? "";
+  const match = /filename="?([^"]+)"?/.exec(disposition);
+  const filename = match?.[1] ?? fallbackName;
+
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}

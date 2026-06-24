@@ -583,5 +583,190 @@ export const statsApi = {
   },
 };
 
+/* ─────────────────────── Exports tableur (CSV) — § 3.10 ─────────────────── */
+
+/** Construit le chemin d'export CSV des factures (filtres optionnels). */
+export function invoicesCsvPath(
+  filters?: Record<string, string | number | undefined>,
+): string {
+  const sp = new URLSearchParams();
+  if (filters) {
+    for (const [k, v] of Object.entries(filters)) {
+      if (v !== undefined && v !== "") sp.set(k, String(v));
+    }
+  }
+  const qs = sp.toString();
+  return `/invoices/csv/${qs ? `?${qs}` : ""}`;
+}
+
+/** Chemin d'export CSV du relevé d'heures enseignants (période optionnelle). */
+export function teacherHoursCsvPath(fromISO?: string, toISO?: string): string {
+  const sp = new URLSearchParams({ export: "csv" });
+  if (fromISO) sp.set("from", fromISO);
+  if (toISO) sp.set("to", toISO);
+  return `/billing/teacher-hours/?${sp.toString()}`;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ *  PHASE 4 — Pédagogie (évaluations, progression CECRL, attestations)
+ * ══════════════════════════════════════════════════════════════════════════ */
+
+/* ─────────────────────────── Évaluations & notes ───────────────────────── */
+
+export const EVALUATION_KINDS = ["test", "exam", "homework"] as const;
+export type EvaluationKind = (typeof EVALUATION_KINDS)[number];
+
+export const EVALUATION_KIND_META: Record<
+  EvaluationKind,
+  { label: string; variant: BadgeVariant }
+> = {
+  test: { label: "Test", variant: "neutral" },
+  exam: { label: "Examen", variant: "primary" },
+  homework: { label: "Devoir", variant: "accent" },
+};
+
+export interface EvaluationResult {
+  id: number;
+  evaluation: number;
+  student: number;
+  student_name?: string;
+  score: string | number;
+  max_score?: string | number;
+  percentage?: number;
+  comment: string;
+  recorded_at?: string;
+}
+export type EvaluationResultCreate = Pick<
+  EvaluationResult,
+  "evaluation" | "student" | "score" | "comment"
+>;
+
+export interface Evaluation {
+  id: number;
+  course: number;
+  course_title?: string;
+  title: string;
+  kind: EvaluationKind;
+  kind_display?: string;
+  date: string;
+  max_score: string | number;
+  description: string;
+  results: EvaluationResult[];
+  results_count?: number;
+  created_at?: string;
+}
+export type EvaluationCreate = {
+  course: number;
+  title: string;
+  kind: EvaluationKind;
+  date: string;
+  max_score: string | number;
+  description?: string;
+};
+
+/* ──────────────────── Progression par compétence (CECRL) ───────────────── */
+
+export const SKILLS = [
+  "oral_expression",
+  "written_expression",
+  "oral_comprehension",
+  "written_comprehension",
+] as const;
+export type Skill = (typeof SKILLS)[number];
+
+export const SKILL_LABELS: Record<Skill, string> = {
+  oral_expression: "Expression orale",
+  written_expression: "Expression écrite",
+  oral_comprehension: "Compréhension orale",
+  written_comprehension: "Compréhension écrite",
+};
+
+export interface SkillAssessment {
+  id: number;
+  student: number;
+  student_name?: string;
+  skill: Skill;
+  skill_display?: string;
+  level: CefrLevel;
+  date: string;
+  comment: string;
+  created_at?: string;
+}
+export type SkillAssessmentCreate = Pick<
+  SkillAssessment,
+  "student" | "skill" | "level" | "date" | "comment"
+>;
+
+/* ──────────────────────── Passage de niveau CECRL ──────────────────────── */
+
+export interface LevelChange {
+  id: number;
+  student: number;
+  student_name?: string;
+  from_level: CefrLevel | "";
+  to_level: CefrLevel;
+  date: string;
+  reason: string;
+  created_at?: string;
+}
+export type LevelChangeCreate = Pick<
+  LevelChange,
+  "student" | "from_level" | "to_level" | "date" | "reason"
+>;
+
+/* ───────────────────────────── Attestations ────────────────────────────── */
+
+export const CERTIFICATE_KINDS = ["attendance", "level", "completion"] as const;
+export type CertificateKind = (typeof CERTIFICATE_KINDS)[number];
+
+export const CERTIFICATE_KIND_LABELS: Record<CertificateKind, string> = {
+  attendance: "Attestation d'assiduité",
+  level: "Attestation de niveau",
+  completion: "Certificat de fin de parcours",
+};
+
+export interface Certificate {
+  id: number;
+  student: number;
+  student_name?: string;
+  course: number | null;
+  course_title?: string | null;
+  kind: CertificateKind;
+  kind_display?: string;
+  level: CefrLevel | "";
+  reference: string;
+  issue_date: string;
+  mention: string;
+  created_at?: string;
+}
+export type CertificateCreate = {
+  student: number;
+  course?: number | null;
+  kind: CertificateKind;
+  level?: CefrLevel | "";
+  issue_date?: string;
+  mention?: string;
+};
+
+/* ─────────────────────────── Fetchers Phase 4 ──────────────────────────── */
+
+export const evaluationsApi = makeResource<Evaluation, EvaluationCreate>(
+  "/evaluations",
+);
+export const evaluationResultsApi = makeResource<
+  EvaluationResult,
+  EvaluationResultCreate
+>("/evaluation-results");
+export const skillAssessmentsApi = makeResource<
+  SkillAssessment,
+  SkillAssessmentCreate
+>("/skill-assessments");
+export const levelChangesApi = makeResource<LevelChange, LevelChangeCreate>(
+  "/level-changes",
+);
+export const certificatesApi = makeResource<Certificate, CertificateCreate>(
+  "/certificates",
+);
+
 /** Taille de page DRF par défaut (sert au calcul du nombre de pages). */
 export const PAGE_SIZE = 20;

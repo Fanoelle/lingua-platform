@@ -6,15 +6,15 @@ import { Bell, LogOut, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { RoleSwitcher } from "@/components/layout/role-switcher";
+import { ProfileBadge } from "@/components/layout/role-switcher";
 import { useAuth } from "@/hooks/use-auth";
 import { attendanceAlertsApi } from "@/lib/resources";
 
 /**
  * Barre supérieure du portail (sticky, effet verre dépoli) :
  * recherche réelle (redirige vers la liste des apprenants), notifications
- * réelles (alertes d'assiduité), sélecteur de profil/rôle, bascule de thème,
- * et déconnexion.
+ * réelles (alertes d'assiduité), badge de profil (identité + rôle réels),
+ * bascule de thème, et déconnexion.
  */
 export function Topbar() {
   const router = useRouter();
@@ -99,7 +99,7 @@ export function Topbar() {
           )}
         </Button>
 
-        <RoleSwitcher />
+        <ProfileBadge />
         <ThemeToggle />
 
         <Button

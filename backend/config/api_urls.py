@@ -43,6 +43,15 @@ from billing.views import (  # noqa: E402
     TeacherHoursView,
 )
 
+# === Domaine — Phase 4 (pédagogie) ========================================= #
+from pedagogy.views import (  # noqa: E402
+    CertificateViewSet,
+    EvaluationResultViewSet,
+    EvaluationViewSet,
+    LevelChangeViewSet,
+    SkillAssessmentViewSet,
+)
+
 router.register(r"languages", LanguageViewSet, basename="language")
 router.register(r"courses", CourseViewSet, basename="course")
 router.register(r"students", StudentViewSet, basename="student")
@@ -55,6 +64,17 @@ router.register(r"attendances", AttendanceViewSet, basename="attendance")
 router.register(r"tariffs", TariffViewSet, basename="tariff")
 router.register(r"invoices", InvoiceViewSet, basename="invoice")
 router.register(r"payments", PaymentViewSet, basename="payment")
+
+# Phase 4 — pédagogie
+router.register(r"evaluations", EvaluationViewSet, basename="evaluation")
+router.register(
+    r"evaluation-results", EvaluationResultViewSet, basename="evaluation-result"
+)
+router.register(
+    r"skill-assessments", SkillAssessmentViewSet, basename="skill-assessment"
+)
+router.register(r"level-changes", LevelChangeViewSet, basename="level-change")
+router.register(r"certificates", CertificateViewSet, basename="certificate")
 # =========================================================================== #
 
 

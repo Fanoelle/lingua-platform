@@ -10,6 +10,10 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
 import { PageHeader } from "@/components/resource/page-header";
 import { CardSkeleton, ErrorState } from "@/components/resource/states";
+import { StudentEnrollments } from "./student-enrollments";
+import { StudentProgression } from "./student-progression";
+import { StudentCertificates } from "./student-certificates";
+import { useAuth } from "@/hooks/use-auth";
 import { formatDate } from "@/lib/format";
 import {
   CEFR_LEVEL_META,
@@ -54,6 +58,10 @@ function Info({ label, children }: { label: string; children: React.ReactNode })
 export default function StudentDetailPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
+  const { role } = useAuth();
+  const canManage = role === "admin" || role === "staff";
+  // Suivi pédagogique : équipe enseignante + back-office.
+  const canTeach = canManage || role === "teacher";
   const id = params.id;
 
   const [student, setStudent] = useState<Student | null>(null);
@@ -214,6 +222,24 @@ export default function StudentDetailPage() {
           </dl>
         </CardContent>
       </Card>
+
+      {/* Inscriptions de l'apprenant (§ 3.5) */}
+      <StudentEnrollments studentId={student.id} canManage={canManage} />
+
+      {/* Progression pédagogique : compétences, notes, passages de niveau (§ 3.7) */}
+      <StudentProgression
+        studentId={student.id}
+        currentLevel={student.current_level}
+        canManage={canTeach}
+        onLevelChanged={load}
+      />
+
+      {/* Attestations / certificats (§ 3.7) */}
+      <StudentCertificates
+        studentId={student.id}
+        defaultLevel={student.current_level}
+        canManage={canManage}
+      />
 
       {/* Confirmation de suppression */}
       <Dialog

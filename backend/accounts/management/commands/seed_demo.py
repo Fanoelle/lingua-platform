@@ -80,6 +80,7 @@ class Command(BaseCommand):
         seed_courses(self)
         seed_students(self)
         seed_teachers(self)
+        seed_link_demo_profiles(self)
         # === Domaine — Phases 2 & 3 (exploitation & finance) ============== #
         seed_institute(self)
         seed_rooms(self)
@@ -88,6 +89,7 @@ class Command(BaseCommand):
         seed_sessions(self)
         seed_attendances(self)
         seed_invoices(self)
+        seed_pedagogy(self)
         # ================================================================== #
 
         self.stdout.write(self.style.SUCCESS("Seed terminé."))
@@ -301,6 +303,33 @@ def seed_students(command: BaseCommand) -> None:
         command.stdout.write(
             f"  apprenant '{data['first_name']} {data['last_name']}' {verb}."
         )
+
+
+def seed_link_demo_profiles(command: BaseCommand) -> None:
+    """Rattache les comptes de démo `apprenant`/`enseignant` à une fiche métier.
+
+    Sans ce lien, le cloisonnement par utilisateur ne rend rien (l'apprenant de
+    démo ne « possède » aucune donnée). On relie idempotemment le compte
+    `apprenant` au premier apprenant et `enseignant` au premier enseignant.
+    """
+    from students.models import Student
+    from teachers.models import Teacher
+
+    learner = User.objects.filter(username="apprenant").first()
+    if learner and not Student.objects.filter(user=learner).exists():
+        student = Student.objects.order_by("id").first()
+        if student:
+            student.user = learner
+            student.save(update_fields=["user"])
+            command.stdout.write(f"  compte 'apprenant' relié à {student}.")
+
+    teacher_user = User.objects.filter(username="enseignant").first()
+    if teacher_user and not Teacher.objects.filter(user=teacher_user).exists():
+        teacher = Teacher.objects.order_by("id").first()
+        if teacher:
+            teacher.user = teacher_user
+            teacher.save(update_fields=["user"])
+            command.stdout.write(f"  compte 'enseignant' relié à {teacher}.")
 
 
 def seed_teachers(command: BaseCommand) -> None:
@@ -563,3 +592,95 @@ def seed_invoices(command: BaseCommand) -> None:
             )
             invoice.recompute_status()
         command.stdout.write(f"  facture {invoice.number} créée pour {enr.student}.")
+
+
+def seed_pedagogy(command: BaseCommand) -> None:
+    """Données de démonstration de la Phase 4 (§ 3.7), idempotentes.
+
+    Pour chaque cours ayant des inscrits actifs : une évaluation notée, des
+    points de progression par compétence, un passage de niveau et une
+    attestation pour le premier apprenant.
+    """
+    from datetime import timedelta
+    from decimal import Decimal
+
+    from django.utils import timezone
+
+    from courses.models import Course
+    from pedagogy.models import (
+        Certificate,
+        Evaluation,
+        EvaluationResult,
+        LevelChange,
+        Skill,
+        SkillAssessment,
+    )
+    from scheduling.models import Enrollment
+
+    today = timezone.localdate()
+    cert_seq = 0
+
+    for course in Course.objects.filter(is_active=True):
+        active = list(
+            Enrollment.objects.filter(
+                course=course, status=Enrollment.Status.ACTIVE
+            ).select_related("student")
+        )
+        if not active:
+            continue
+
+        evaluation, _ = Evaluation.objects.get_or_create(
+            course=course,
+            title="Évaluation de mi-parcours",
+            defaults={
+                "kind": Evaluation.Kind.TEST,
+                "date": today - timedelta(days=14),
+                "max_score": Decimal("20"),
+            },
+        )
+
+        for idx, enr in enumerate(active):
+            student = enr.student
+            # Note réaliste : alterne autour de la moyenne.
+            score = Decimal("12") + Decimal(idx % 6)
+            EvaluationResult.objects.get_or_create(
+                evaluation=evaluation,
+                student=student,
+                defaults={"score": min(score, Decimal("20"))},
+            )
+            # Progression : un point par compétence au niveau du cours.
+            for skill in (
+                Skill.ORAL_EXPRESSION,
+                Skill.WRITTEN_EXPRESSION,
+                Skill.ORAL_COMPREHENSION,
+            ):
+                SkillAssessment.objects.get_or_create(
+                    student=student,
+                    skill=skill,
+                    date=today - timedelta(days=14),
+                    defaults={"level": course.level},
+                )
+
+        # Premier apprenant du cours : passage de niveau + attestation.
+        first = active[0].student
+        if not LevelChange.objects.filter(student=first).exists():
+            LevelChange.objects.create(
+                student=first,
+                from_level=first.current_level or "",
+                to_level=course.level,
+                date=today - timedelta(days=7),
+                reason="Progression validée en mi-parcours.",
+            )
+        if not Certificate.objects.filter(student=first, course=course).exists():
+            cert_seq += 1
+            Certificate.objects.create(
+                student=first,
+                course=course,
+                kind=Certificate.Kind.LEVEL,
+                level=course.level,
+                reference=f"ATT-{today.year}-{cert_seq:04d}",
+                issue_date=today,
+                mention="Attestation de niveau délivrée pour la démonstration.",
+            )
+
+    command.stdout.write("  pédagogie : évaluations, progression et attestations créées.")
