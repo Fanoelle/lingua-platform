@@ -128,6 +128,121 @@ class InvoiceTests(APITestCase):
         )
         self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)
 
+    def test_invoice_pdf_download(self):
+        invoice = Invoice.objects.create(
+            student=self.student,
+            due_date=self.today + timedelta(days=10),
+            status=Invoice.Status.SENT,
+        )
+        InvoiceLine.objects.create(
+            invoice=invoice, label="Forfait", quantity=1, unit_price=Decimal("300.00")
+        )
+        resp = self.client.get(f"/api/invoices/{invoice.id}/pdf/")
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp["Content-Type"], "application/pdf")
+        self.assertTrue(resp.content.startswith(b"%PDF"))
+
+    def test_invoice_receipt_download(self):
+        invoice = Invoice.objects.create(
+            student=self.student,
+            due_date=self.today + timedelta(days=10),
+            status=Invoice.Status.SENT,
+        )
+        InvoiceLine.objects.create(
+            invoice=invoice, label="Forfait", quantity=1, unit_price=Decimal("300.00")
+        )
+        Payment.objects.create(
+            invoice=invoice, amount=Decimal("300.00"), method=Payment.Method.CARD
+        )
+        resp = self.client.get(f"/api/invoices/{invoice.id}/receipt/")
+        self.assertEqual(resp.status_code, 200)
+        self.assertTrue(resp.content.startswith(b"%PDF"))
+
+    def test_reminder_pdf_download(self):
+        invoice = Invoice.objects.create(
+            student=self.student,
+            due_date=self.today - timedelta(days=5),
+            status=Invoice.Status.SENT,
+        )
+        InvoiceLine.objects.create(
+            invoice=invoice, label="Forfait", quantity=1, unit_price=Decimal("300.00")
+        )
+        resp = self.client.get(f"/api/invoices/{invoice.id}/reminder/")
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp["Content-Type"], "application/pdf")
+        self.assertTrue(resp.content.startswith(b"%PDF"))
+
+    def test_overdue_filter_lists_only_unpaid_due(self):
+        # Facture en retard, non soldée.
+        late = Invoice.objects.create(
+            student=self.student,
+            due_date=self.today - timedelta(days=3),
+            status=Invoice.Status.SENT,
+        )
+        InvoiceLine.objects.create(
+            invoice=late, label="Cours", quantity=1, unit_price=Decimal("100.00")
+        )
+        # Facture échue mais soldée → exclue.
+        paid = Invoice.objects.create(
+            student=self.student,
+            due_date=self.today - timedelta(days=3),
+            status=Invoice.Status.SENT,
+        )
+        InvoiceLine.objects.create(
+            invoice=paid, label="Cours", quantity=1, unit_price=Decimal("100.00")
+        )
+        Payment.objects.create(
+            invoice=paid, amount=Decimal("100.00"), method=Payment.Method.CARD
+        )
+        # Facture non échue → exclue.
+        future = Invoice.objects.create(
+            student=self.student,
+            due_date=self.today + timedelta(days=10),
+            status=Invoice.Status.SENT,
+        )
+        InvoiceLine.objects.create(
+            invoice=future, label="Cours", quantity=1, unit_price=Decimal("100.00")
+        )
+
+        resp = self.client.get("/api/invoices/?overdue=1")
+        self.assertEqual(resp.status_code, 200)
+        ids = {row["id"] for row in resp.data["results"]}
+        self.assertIn(late.id, ids)
+        self.assertNotIn(paid.id, ids)
+        self.assertNotIn(future.id, ids)
+
+    def test_invoices_csv_export(self):
+        invoice = Invoice.objects.create(
+            student=self.student,
+            due_date=self.today + timedelta(days=10),
+            status=Invoice.Status.SENT,
+        )
+        InvoiceLine.objects.create(
+            invoice=invoice, label="Forfait", quantity=1, unit_price=Decimal("300.00")
+        )
+        resp = self.client.get("/api/invoices/csv/")
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn("text/csv", resp["Content-Type"])
+        body = resp.content.decode("utf-8")
+        self.assertIn("Numéro", body)
+        self.assertIn(invoice.number, body)
+
+    def test_student_cannot_download_other_invoice_pdf(self):
+        other_student = Student.objects.create(first_name="Marc", last_name="Durand")
+        invoice = Invoice.objects.create(
+            student=other_student,
+            due_date=self.today + timedelta(days=10),
+            status=Invoice.Status.SENT,
+        )
+        student_user = User.objects.create_user(
+            username="learner_bill", password="pwd12345", role=User.Role.STUDENT
+        )
+        self.student.user = student_user
+        self.student.save(update_fields=["user"])
+        self.client.force_authenticate(user=student_user)
+        resp = self.client.get(f"/api/invoices/{invoice.id}/pdf/")
+        self.assertEqual(resp.status_code, 404)
+
 
 class TeacherHoursTests(APITestCase):
     def setUp(self):
@@ -162,3 +277,11 @@ class TeacherHoursTests(APITestCase):
         row = resp.data[0]
         self.assertEqual(row["total_hours"], 3.0)
         self.assertEqual(Decimal(row["amount"]), Decimal("150.00"))
+
+    def test_teacher_hours_csv_export(self):
+        resp = self.client.get("/api/billing/teacher-hours/?export=csv")
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
+        self.assertIn("text/csv", resp["Content-Type"])
+        body = resp.content.decode("utf-8")
+        self.assertIn("Enseignant", body)
+        self.assertIn("Paul Durand", body)

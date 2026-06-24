@@ -51,6 +51,21 @@ class AuthFlowTests(APITestCase):
         self.assertEqual(resp.data["username"], "testuser")
         self.assertEqual(resp.data["role"], User.Role.TEACHER)
         self.assertEqual(resp.data["role_display"], "Enseignant")
+        # Champs exposés pour les portails personnels (pivot du cloisonnement UI).
+        self.assertIn("student_id", resp.data)
+        self.assertIn("teacher_id", resp.data)
+
+    def test_me_exposes_linked_profile_ids(self):
+        """`/auth/me` renvoie l'id de la fiche métier rattachée au compte."""
+        from teachers.models import Teacher
+
+        teacher = Teacher.objects.create(
+            user=self.user, first_name="Paul", last_name="Durand"
+        )
+        self.client.force_authenticate(user=self.user)
+        resp = self.client.get(reverse("auth_me"))
+        self.assertEqual(resp.data["teacher_id"], teacher.id)
+        self.assertIsNone(resp.data["student_id"])
 
 
 class DashboardStatsRBACTests(APITestCase):

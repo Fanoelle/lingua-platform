@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   Users,
   CalendarCheck,
@@ -34,10 +35,19 @@ function attendanceStatus(rate: number): KpiStatus {
 
 export default function DashboardPage() {
   const { role } = useAuth();
+  const router = useRouter();
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [currency, setCurrency] = useState("EUR");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  // Les apprenants et enseignants n'ont pas accès au pilotage global :
+  // on les renvoie vers leur espace personnel.
+  const isManagement =
+    role === "admin" || role === "staff" || role === "direction";
+  useEffect(() => {
+    if (role && !isManagement) router.replace("/me");
+  }, [role, isManagement, router]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -156,7 +166,7 @@ export default function DashboardPage() {
           <div>
             <div className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-medium ring-1 ring-inset ring-white/20 backdrop-blur-sm">
               <Sparkles className="size-3.5" aria-hidden="true" />
-              Vue {ROLE_LABELS[role]}
+              Vue {role ? ROLE_LABELS[role] : "—"}
             </div>
             <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
               Bonjour, bienvenue sur Campus

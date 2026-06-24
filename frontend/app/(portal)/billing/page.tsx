@@ -1,7 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, Clock, FileText, Plus, Search, Wallet } from "lucide-react";
+import {
+  AlertTriangle,
+  Clock,
+  Download,
+  FileText,
+  Plus,
+  Search,
+  Wallet,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -28,11 +36,13 @@ import {
   PAYMENT_STATUS_META,
   instituteApi,
   invoicesApi,
+  invoicesCsvPath,
   statsApi,
   type DashboardStats,
   type Invoice,
   type Paginated,
 } from "@/lib/resources";
+import { downloadFile } from "@/lib/api";
 import { InvoiceForm } from "./invoice-form";
 import { InvoiceDetail } from "./invoice-detail";
 import { TeacherHoursPanel } from "./teacher-hours-panel";
@@ -125,6 +135,7 @@ function InvoicesPanel({
 
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
+  const [overdueOnly, setOverdueOnly] = useState(false);
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<number | null>(null);
 
@@ -137,7 +148,7 @@ function InvoicesPanel({
       const res = await invoicesApi.list({
         page,
         search: debouncedSearch,
-        filters: { status },
+        filters: { status, overdue: overdueOnly ? 1 : undefined },
       });
       setData(res);
     } catch {
@@ -145,7 +156,7 @@ function InvoicesPanel({
     } finally {
       setLoading(false);
     }
-  }, [page, debouncedSearch, status]);
+  }, [page, debouncedSearch, status, overdueOnly]);
 
   const loadStats = useCallback(() => {
     void statsApi
@@ -162,7 +173,7 @@ function InvoicesPanel({
   }, [loadStats]);
   useEffect(() => {
     setPage(1);
-  }, [debouncedSearch, status]);
+  }, [debouncedSearch, status, overdueOnly]);
 
   // Rafraîchissement déclenché après création (cf. NewInvoiceButton).
   useEffect(() => {
@@ -175,7 +186,7 @@ function InvoicesPanel({
   }, [load, loadStats]);
 
   const results = data?.results ?? [];
-  const hasFilters = Boolean(search || status);
+  const hasFilters = Boolean(search || status || overdueOnly);
 
   return (
     <div className="space-y-5">
@@ -239,6 +250,32 @@ function InvoicesPanel({
               ))}
             </Select>
           </div>
+          <label className="flex h-10 items-center gap-2 self-end whitespace-nowrap rounded-lg border border-input px-3 text-sm">
+            <input
+              type="checkbox"
+              checked={overdueOnly}
+              onChange={(e) => setOverdueOnly(e.target.checked)}
+              className="size-4 rounded border-input text-primary focus-visible:ring-2 focus-visible:ring-ring"
+            />
+            En retard uniquement
+          </label>
+          {canManage && (
+            <Button
+              variant="outline"
+              onClick={() =>
+                downloadFile(
+                  invoicesCsvPath({
+                    ...(status ? { status } : {}),
+                    ...(overdueOnly ? { overdue: 1 } : {}),
+                  }),
+                  "factures.csv",
+                )
+              }
+            >
+              <Download aria-hidden="true" />
+              Exporter CSV
+            </Button>
+          )}
         </div>
 
         {loading ? (

@@ -76,6 +76,8 @@ INSTALLED_APPS = [
     "institute",   # paramétrage de la plateforme + salles
     "scheduling",  # inscriptions, séances (planning), présences
     "billing",     # tarifs, factures, encaissements
+    # === Domaine — Phase 4 (pédagogie) ===================================== #
+    "pedagogy",    # évaluations, progression CECRL, attestations
     # ======================================================================= #
 ]
 

@@ -10,6 +10,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
 import { PageHeader } from "@/components/resource/page-header";
 import { CardSkeleton, ErrorState } from "@/components/resource/states";
+import { CourseRoster } from "./course-roster";
+import { CourseEvaluations } from "./course-evaluations";
+import { useAuth } from "@/hooks/use-auth";
 import { useLanguages } from "@/hooks/use-languages";
 import {
   CEFR_LEVEL_META,
@@ -33,6 +36,9 @@ function Info({ label, children }: { label: string; children: React.ReactNode })
 export default function CourseDetailPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
+  const { role } = useAuth();
+  // Saisie pédagogique : équipe enseignante + back-office.
+  const canTeach = role === "admin" || role === "staff" || role === "teacher";
   const id = params.id;
 
   const [course, setCourse] = useState<Course | null>(null);
@@ -197,6 +203,12 @@ export default function CourseDetailPage() {
           </dl>
         </CardContent>
       </Card>
+
+      {/* Inscrits au cours + liste d'attente (§ 3.4/3.5) */}
+      <CourseRoster courseId={course.id} capacityMax={course.capacity_max} />
+
+      {/* Évaluations et saisie des notes (§ 3.7) */}
+      <CourseEvaluations courseId={course.id} canManage={canTeach} />
 
       {/* Confirmation de suppression */}
       <Dialog

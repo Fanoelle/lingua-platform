@@ -20,6 +20,8 @@ interface SidebarProps {
 export function Sidebar({ collapsed, onToggle }: SidebarProps) {
   const pathname = usePathname();
   const { role } = useAuth();
+  // Rendu sous <AuthGuard> : le rôle réel est toujours résolu ici.
+  if (!role) return null;
   const sections = getNavForRole(role);
 
   return (

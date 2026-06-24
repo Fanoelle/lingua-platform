@@ -10,6 +10,12 @@ from rest_framework.views import APIView
 
 from accounts.models import User
 from accounts.permissions import RoleBasedPermission
+from accounts.scoping import (
+    is_management,
+    scope_attendances,
+    scope_enrollments,
+    scope_sessions,
+)
 from courses.models import Course
 
 from .models import Attendance, Enrollment, Session
@@ -26,6 +32,13 @@ from .services import annotate_conflicts, detect_conflicts
 _OFFICE = (User.Role.ADMIN, User.Role.STAFF)
 _OFFICE_TEACHING = (User.Role.ADMIN, User.Role.STAFF, User.Role.TEACHER)
 _OFFICE_DIRECTION = (User.Role.ADMIN, User.Role.STAFF, User.Role.DIRECTION)
+# Lecture personnelle : l'apprenant accède en lecture à ses propres données
+# (le queryset est ensuite cloisonné par utilisateur via `accounts.scoping`).
+_OFFICE_DIRECTION_TEACHING_LEARNER = (
+    *_OFFICE_DIRECTION,
+    User.Role.TEACHER,
+    User.Role.STUDENT,
+)
 
 
 class EnrollmentViewSet(viewsets.ModelViewSet):
@@ -34,13 +47,18 @@ class EnrollmentViewSet(viewsets.ModelViewSet):
     queryset = Enrollment.objects.select_related("student", "course").all()
     serializer_class = EnrollmentSerializer
     permission_classes = (RoleBasedPermission,)
-    read_roles = (*_OFFICE_DIRECTION, User.Role.TEACHER)
+    read_roles = _OFFICE_DIRECTION_TEACHING_LEARNER
     write_roles = _OFFICE
 
     filterset_fields = ("status", "course", "student", "pricing_mode")
     search_fields = ("student__first_name", "student__last_name", "course__title")
     ordering_fields = ("enrolled_at", "id")
     ordering = ("-enrolled_at",)
+
+    def get_queryset(self):
+        """Cloisonne par utilisateur : enseignant → ses cours, apprenant → ses
+        inscriptions (§ 4)."""
+        return scope_enrollments(super().get_queryset(), self.request.user)
 
     def perform_create(self, serializer):
         """Place l'inscription en liste d'attente si le cours est complet (§ 3.5)."""
@@ -76,6 +94,12 @@ class SessionViewSet(viewsets.ModelViewSet):
     search_fields = ("course__title", "notes")
     ordering_fields = ("start", "end", "id")
     ordering = ("start",)
+
+    def get_queryset(self):
+        """Cloisonne par utilisateur : enseignant → ses séances, apprenant →
+        les séances de ses cours (§ 3.2/3.7). Le feed calendrier et les actions
+        de détail héritent de ce filtrage."""
+        return scope_sessions(super().get_queryset(), self.request.user)
 
     @action(detail=False, methods=["get"])
     def calendar(self, request):
@@ -131,11 +155,16 @@ class AttendanceViewSet(viewsets.ModelViewSet):
     queryset = Attendance.objects.select_related("session", "student").all()
     serializer_class = AttendanceSerializer
     permission_classes = (RoleBasedPermission,)
-    read_roles = (*_OFFICE_DIRECTION, User.Role.TEACHER)
+    read_roles = _OFFICE_DIRECTION_TEACHING_LEARNER
     write_roles = _OFFICE_TEACHING
 
     filterset_fields = ("session", "student", "status")
     ordering_fields = ("recorded_at", "id")
+
+    def get_queryset(self):
+        """Cloisonne par utilisateur : enseignant → les présences de ses
+        séances, apprenant → les siennes (§ 3.6)."""
+        return scope_attendances(super().get_queryset(), self.request.user)
 
     def perform_create(self, serializer):
         serializer.save(recorded_by=self.request.user)
@@ -150,9 +179,14 @@ class AttendanceViewSet(viewsets.ModelViewSet):
         Fusionne les présences déjà saisies avec les apprenants inscrits (actifs)
         au cours, afin que l'interface affiche la liste complète à pointer.
         """
-        try:
-            session = Session.objects.select_related("course").get(pk=session_id)
-        except Session.DoesNotExist:
+        # Cloisonnement : on ne sert la feuille que pour une séance que
+        # l'utilisateur a le droit de voir (un enseignant ne peut pas pointer
+        # la séance d'un collègue).
+        visible_sessions = scope_sessions(
+            Session.objects.select_related("course"), request.user
+        )
+        session = visible_sessions.filter(pk=session_id).first()
+        if session is None:
             return Response(
                 {"detail": "Séance introuvable."},
                 status=http_status.HTTP_404_NOT_FOUND,

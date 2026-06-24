@@ -7,13 +7,14 @@ import { useAuth } from "@/hooks/use-auth";
 /**
  * Garde de routes du portail.
  *
- * Garde simple côté client : si aucun jeton n'est présent une fois la session
- * réhydratée, on redirige vers /login. Tant que la lecture du localStorage
- * n'est pas terminée (`ready`), on affiche un état de chargement pour éviter
- * tout flash de contenu protégé.
+ * Garde côté client : si aucune session valide n'est présente une fois la
+ * réhydratation terminée (`ready`), on redirige vers /login. On attend aussi
+ * que le profil réel (`role`, chargé depuis `/auth/me/`) soit disponible avant
+ * d'afficher le portail : cela garantit aux écrans enfants un rôle non nul et
+ * évite tout flash de contenu protégé.
  */
 export function AuthGuard({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated, ready } = useAuth();
+  const { isAuthenticated, ready, role } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
@@ -22,7 +23,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     }
   }, [ready, isAuthenticated, router]);
 
-  if (!ready || !isAuthenticated) {
+  if (!ready || !isAuthenticated || !role) {
     return (
       <div
         className="flex min-h-screen items-center justify-center text-sm text-muted-foreground"
