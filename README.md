@@ -1,9 +1,52 @@
 # LinguaCampus — Plateforme de gestion d'un institut de langues
 
+> Application web **full-stack** couvrant le cycle de vie complet d'un apprenant —
+> de l'inscription à la délivrance d'une attestation — avec gestion du planning,
+> de la facturation et du suivi pédagogique.
+
+![Django](https://img.shields.io/badge/Django-5.2-092E20?logo=django&logoColor=white)
+![DRF](https://img.shields.io/badge/Django_REST_Framework-A30000?logo=django&logoColor=white)
+![Next.js](https://img.shields.io/badge/Next.js-15-000000?logo=nextdotjs&logoColor=white)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3-06B6D4?logo=tailwindcss&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-84%20passing-16A34A)
+
 Plateforme web de gestion administrative, pédagogique et financière d'un institut de
 cours de langue. Voir le cahier des charges complet dans [`docs/`](docs/).
 
 > Nom de travail « LinguaCampus » — modifiable.
+
+## ✨ En bref
+
+Un produit de gestion **réaliste**, pas une simple démo CRUD :
+
+- 🔐 **Authentification JWT** et **autorisations fines par rôle** (RBAC), avec
+  **cloisonnement des données par utilisateur** (un enseignant ne voit que ses
+  séances, un apprenant que ses propres données).
+- 📅 **Planning** en vues semaine/mois avec **détection automatique des conflits**
+  (salle, enseignant, apprenant) et **liste d'attente** automatique sur cours complet.
+- 💶 **Facturation** complète : factures, encaissements multi-modes, échéances,
+  relances, et **génération de documents PDF** (factures, reçus, attestations).
+- 🎓 **Suivi pédagogique** : évaluations, **progression par compétence (CECRL)**,
+  passages de niveau et délivrance d'attestations.
+- 📊 **Tableaux de bord** (remplissage, revenus, impayés, assiduité) et
+  **exports tableur (CSV)** pour la direction.
+- 🧑‍🎓 **Portails dédiés** apprenant et enseignant (« Mon espace »).
+- ✅ **84 tests automatisés** côté backend (sécurité, logique métier, génération PDF).
+
+## 🖼️ Captures d'écran
+
+> _Remplacez les liens ci-dessous par vos propres captures (déposez-les dans
+> `docs/screenshots/`). Astuce : montrez 3–4 écrans clés qui donnent envie._
+
+| Tableau de bord | Planning & conflits |
+|:---:|:---:|
+| ![Tableau de bord](docs/screenshots/dashboard.png) | ![Planning](docs/screenshots/planning.png) |
+
+| Fiche apprenant & progression | Facturation |
+|:---:|:---:|
+| ![Fiche apprenant](docs/screenshots/apprenant.png) | ![Facturation](docs/screenshots/facturation.png) |
 
 ## Architecture
 
@@ -26,31 +69,38 @@ Monorepo en deux parties :
 | 2 — Exploitation | Inscriptions | Inscription à un cours, **liste d'attente** auto, conditions tarifaires (formule, réduction, bourse) | ✅ |
 | 2 — Exploitation | Planning | Calendrier semaine/jour, **détection de conflits** (salle, enseignant, apprenant) | ✅ |
 | 2 — Exploitation | Présences | Feuille de présence (présent / absent / retard / justifiée) | ✅ |
-| 3 — Finance | Facturation | Factures (lignes), **encaissements** par mode, échéances, statut auto | ✅ |
-| 3 — Finance | Relevés d'heures | Agrégation des heures par enseignant (base de rémunération) | ✅ |
-| 5 — Pilotage | Tableau de bord | KPI réels (remplissage, revenus, impayés, assiduité, CECRL) | ✅ |
+| 3 — Finance | Facturation | Factures (lignes), **encaissements** par mode, échéances, statut auto, **PDF (facture/reçu/relance)** | ✅ |
+| 3 — Finance | Relevés d'heures | Agrégation des heures par enseignant (base de rémunération), **export CSV** | ✅ |
+| 4 — Pédagogie | Évaluations | Tests / examens / devoirs avec résultats notés | ✅ |
+| 4 — Pédagogie | Progression | Suivi **par compétence** (oral/écrit/compréhension), **passage de niveau CECRL** | ✅ |
+| 4 — Pédagogie | Attestations | Délivrance et **génération PDF** d'attestations / certificats | ✅ |
+| 5 — Pilotage | Tableau de bord | KPI réels (remplissage, revenus, impayés, assiduité, CECRL), **exports CSV** | ✅ |
+| 5 — Pilotage | Portails | Espaces dédiés **apprenant** et **enseignant** (« Mon espace ») | ✅ |
 
-> Phase 4 (évaluations, progression par compétence, attestations) et le volet
-> notifications / relances de la Phase 5 restent à implémenter.
+> **Avancement : ~94 % du cahier des charges.** Les phases 1 à 4 sont livrées et
+> testées ; la Phase 5 l'est en majeure partie.
 
-### Reste à faire (écarts identifiés en revue)
+### Reste à faire
 
-- **Relances automatiques** des factures en retard (le retard est détecté et
-  affiché ; l'envoi de relances programmées reste à brancher).
-- **Reçus & export PDF** des factures (nécessite une dépendance type
-  `weasyprint` / `reportlab`).
-- **Cloisonnement par utilisateur** (un enseignant ne voit que ses propres
-  séances/présences) : le RBAC par rôle est en place, le filtrage objet-par-objet
-  reste à ajouter quand l'identité réelle par utilisateur sera câblée côté portail.
-- **Évaluations & attestations** (Phase 4).
+- **Notifications par e-mail** (rappels de cours, échéances) : la génération des
+  documents et la détection des retards sont faites ; le branchement d'un serveur
+  SMTP pour l'envoi automatique reste à câbler.
+- **Pilotage avancé** : comparaisons par enseignant/langue, taux d'abandon.
+- **Responsive mobile** : menu latéral escamotable sur petits écrans.
 
-### Sécurité (RBAC)
+### Sécurité (RBAC + cloisonnement)
 
-Les autorisations sont appliquées côté API via
-`accounts.permissions.RoleBasedPermission` : chaque ViewSet déclare
-`read_roles` / `write_roles`. Exemple : la facturation est en écriture pour
-l'administrateur et le secrétariat, en lecture pour la direction ; les
-paramètres de l'institut ne sont modifiables que par l'administrateur.
+Deux niveaux d'autorisation, appliqués côté API :
+
+1. **Par rôle** (`accounts.permissions.RoleBasedPermission`) : chaque ViewSet
+   déclare `read_roles` / `write_roles`. Exemple : la facturation est en écriture
+   pour l'administrateur et le secrétariat, en lecture pour la direction ; les
+   paramètres de l'institut ne sont modifiables que par l'administrateur.
+2. **Par utilisateur** (`accounts.scoping`) : au-delà du rôle, chaque requête est
+   filtrée pour ne renvoyer **que les lignes qui concernent l'utilisateur** — un
+   enseignant ne voit que ses séances et ses apprenants, un apprenant que ses
+   propres inscriptions, factures et résultats. Le rôle réel est dérivé du backend
+   via `/api/auth/me/` (jamais choisi côté client).
 
 ## Démarrage rapide
 
